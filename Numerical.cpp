@@ -124,7 +124,11 @@ std::array<std::shared_ptr<Player<int>>, 2> NumUI::setup_players() {
 }
 
 std::optional<Move<int>> NumUI::get_human_move(const Player<int>& player) {
-    std::cout << player.get_name() << ", enter row column number: ";
+    if(player.get_symbol()==1){
+    std::cout << player.get_name() << ", enter row column number odd value: ";}
+    else{
+    std::cout << player.get_name() << ", enter row column number even value: ";
+    }
     int x, y, n;
     while (!(std::cin >> x >> y >>n) || x < 0 || x > 2 || y < 0 || y > 2 || n < 1 || n > 9) {
         std::cin.clear();
