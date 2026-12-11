@@ -80,27 +80,23 @@ std::vector<Move<char>> MisereBoard::get_valid_moves(char symbol) const {
 MisereConsoleUI::MisereConsoleUI() : ConsoleUI<char>(3) {}
 
 std::array<std::shared_ptr<Player<char>>, 2> MisereConsoleUI::setup_players() {
-    auto create_player = [this](const std::string& label, char symbol) -> 
-std::shared_ptr<Player<char>> {
-        std::string name = prompt_player_name(label);
-        PlayerType type = prompt_player_type(label);
-        
-        switch (type) {
-            case PlayerType::HUMAN:
-            default:
-                return std::make_shared<Player<char>>(name, symbol, PlayerType::HUMAN);
-            case PlayerType::RANDOM:
-                return std::make_shared<RandomPlayer<char>>(name, symbol);
-            case PlayerType::AI:
-                display_message("Smart AI is not available for this game. Defaulting to Random Computer.");
-                return std::make_shared<RandomPlayer<char>>(name, symbol);
-        }
-    };
+    std::array<std::shared_ptr<Player<char>>, 2> players;
+    const char symbols[2] = { 'X', 'O' };
 
     display_message("\n=== Misere Tic-Tac-Toe: DON'T make three in a row! ===\n");
-    return { create_player("Player X", 'X'), create_player("Player O", 'O') };
-}
 
+    for (int i = 0; i < 2; ++i) {
+        std::string label = std::string("Player ") + symbols[i];
+        std::string name = prompt_player_name(label);
+        PlayerType type = prompt_player_type(label);
+
+        if (type == PlayerType::HUMAN)
+            players[i] = std::make_shared<Player<char>>(name, symbols[i], PlayerType::HUMAN);
+        else
+            players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
+    }
+    return players;
+}
 std::optional<Move<char>> MisereConsoleUI::get_human_move(const Player<char>& player) {
     int x, y;
     std::cout <<"\n" << player.get_name() << " (" << player.get_symbol()
