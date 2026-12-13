@@ -1,5 +1,7 @@
 #include "memory-tic-tac-toe.h"
 #include <cctype>
+#include <iostream>
+#include <limits>
 
 namespace memory_tic_tac_toe {
 
@@ -106,6 +108,43 @@ std::vector<std::vector<char>> MemoryTicTacToeBoard::get_display_matrix() const 
         }
     }
     return display;
+}
+
+MemoryTicTacToeConsoleUI::MemoryTicTacToeConsoleUI() : bgf::ConsoleUI<char>(3) {}
+
+std::array<std::shared_ptr<bgf::Player<char>>, 2> MemoryTicTacToeConsoleUI::setup_players() {
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> players;
+    const char symbols[2] = { 'X', 'O' };
+
+    display_message("\n=== Memory Tic-Tac-Toe: placed marks are hidden, remember them! ===\n");
+
+    for (int i = 0; i < 2; ++i) {
+        std::string label = std::string("Player ") + symbols[i];
+        std::string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+
+        if (type == bgf::PlayerType::HUMAN)
+            players[i] = std::make_shared<bgf::Player<char>>(name, symbols[i], bgf::PlayerType::HUMAN);
+        else
+            players[i] = std::make_shared<bgf::RandomPlayer<char>>(name, symbols[i]);
+    }
+    return players;
+}
+
+std::optional<bgf::Move<char>> MemoryTicTacToeConsoleUI::get_human_move(const bgf::Player<char>& player) {
+    const int MAX = MemoryTicTacToeBoard::SIZE - 1;  
+    int r, c;
+
+    std::cout << "\n" << player.get_name() << " (" << player.get_symbol()
+              << "), enter row and column (0 to " << MAX << "): ";
+
+    while (!(std::cin >> r >> c) || r < 0 || r > MAX || c < 0 || c > MAX) {
+        if (std::cin.eof()) return std::nullopt;
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid input. Please enter two numbers between 0 and " << MAX << ": ";
+    }
+    return bgf::Move<char>(r, c, player.get_symbol());
 }
 
 } 

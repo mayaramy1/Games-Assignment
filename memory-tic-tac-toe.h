@@ -2,6 +2,9 @@
 #include "BoardGame_Framework.h"
 #include <memory>
 #include <vector>
+#include <array>
+#include <optional>
+#include <string>
 
 namespace memory_tic_tac_toe {
 
@@ -26,4 +29,12 @@ private:
     bool has_three_in_a_row(char symbol) const;
 };
 
-} 
+class MemoryTicTacToeConsoleUI : public bgf::ConsoleUI<char> {
+public:
+    MemoryTicTacToeConsoleUI();
+
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
+};
+
+}
