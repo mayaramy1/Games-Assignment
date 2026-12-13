@@ -63,7 +63,53 @@ const std::vector<Line3>& get_all_lines() {
     return lines;
 }
 
+void order_moves_tactically(const FiveByFiveBoard& board,
+                            std::vector<bgf::Move<char>>& moves,
+                            char active_sym,
+                            char opp_sym) {
+    const auto& grid = board.get_board_matrix();
+    std::vector<std::pair<int, bgf::Move<char>>> scored;
+    scored.reserve(moves.size());
+
+    for (const auto& mv : moves) {
+        int r = mv.get_x();
+        int c = mv.get_y();
+        int priority = 4 - (std::abs(r - 2) + std::abs(c - 2));
+
+        for (const auto& line : get_all_lines()) {
+            bool on_line = (line.r1 == r && line.c1 == c)
+                        || (line.r2 == r && line.c2 == c)
+                        || (line.r3 == r && line.c3 == c);
+            if (!on_line) continue;
+
+            char cells[3] = {
+                grid[line.r1][line.c1],
+                grid[line.r2][line.c2],
+                grid[line.r3][line.c3]
+            };
+            int my_c = 0, opp_c = 0;
+            for (char ch : cells) {
+                if (ch == active_sym) ++my_c;
+                else if (ch == opp_sym) ++opp_c;
+            }
+            if (my_c == 2 && opp_c == 0) priority += 100;      
+            else if (opp_c == 2 && my_c == 0) priority += 80; 
+            else if (my_c == 1 && opp_c == 0) priority += 10;  
+        }
+
+        scored.emplace_back(priority, mv);
+    }
+
+    std::sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) {
+        return a.first > b.first;
+    });
+
+    for (size_t i = 0; i < scored.size(); ++i) {
+        moves[i] = scored[i].second;
+    }
 }
+
+} 
 
 FiveByFiveBoard::FiveByFiveBoard()
     : bgf::Board<char>(SIZE, SIZE, EMPTY_CELL) {
@@ -276,16 +322,13 @@ int FiveByFiveSmartAI::minimax(FiveByFiveBoard& board, int depth, int alpha, int
     }
 
     char active_sym = is_maximizing ? get_symbol() : opponent_symbol_;
+    char opp_sym = is_maximizing ? opponent_symbol_ : get_symbol();
     std::vector<bgf::Move<char>> moves = board.get_valid_moves(active_sym);
     if (moves.empty()) {
         return board.evaluate_board(get_symbol(), opponent_symbol_);
     }
 
-    std::sort(moves.begin(), moves.end(), [](const bgf::Move<char>& a, const bgf::Move<char>& b) {
-        int da = std::abs(a.get_x() - 2) + std::abs(a.get_y() - 2);
-        int db = std::abs(b.get_x() - 2) + std::abs(b.get_y() - 2);
-        return da < db;
-    });
+    order_moves_tactically(board, moves, active_sym, opp_sym);
 
     if (is_maximizing) {
         int best_score = std::numeric_limits<int>::min();
@@ -332,24 +375,26 @@ std::optional<bgf::Move<char>> FiveByFiveSmartAI::choose_move() {
         return std::nullopt;
     }
 
+    order_moves_tactically(*sim_board, moves, get_symbol(), opponent_symbol_);
+
     int remaining = FiveByFiveBoard::MAX_MOVES - sim_board->get_n_moves();
     int effective_depth = std::min(max_depth_, remaining);
 
+    int alpha = std::numeric_limits<int>::min();
+    int beta = std::numeric_limits<int>::max();
     int best_val = std::numeric_limits<int>::min();
     bgf::Move<char> best_move = moves.front();
 
     for (const auto& mv : moves) {
         if (!sim_board->update_board(mv)) continue;
-        int val = minimax(*sim_board, effective_depth - 1,
-                          std::numeric_limits<int>::min(),
-                          std::numeric_limits<int>::max(),
-                          false);
+        int val = minimax(*sim_board, effective_depth - 1, alpha, beta, false);
         sim_board->undo_move(mv);
 
         if (val > best_val) {
             best_val = val;
             best_move = mv;
         }
+        alpha = std::max(alpha, best_val);
     }
 
     return best_move;
