@@ -8,27 +8,34 @@
 #include<map>
 #include<utility>
 
-class four_in_a_row : public bgf::Board<char> {
+class SUSBoard : public bgf::Board<char> {
+private:
+    int scores[2] = {0, 0};  
+std::map<std::pair<int,int>,char>mp;
+
 public:
-    four_in_a_row();
+    SUSBoard();
+
     bool update_board(const bgf::Move<char>& move) override;
     bool is_win(const bgf::Player<char>& player) const override;
+    bool is_lose(const bgf::Player<char>& player) const override;
     bool is_draw(const bgf::Player<char>& player) const override;
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
+    int get_score(int player_index) const;
     std::unique_ptr<bgf::Board<char>> clone() const override;
-    bool undo_move(const bgf::Move<char>& move) override;
 };
-class four_in_a_row_UI : public bgf::ConsoleUI<char> {
+class SUSUI : public bgf::ConsoleUI<char> {
 public:
-    four_in_a_row_UI() : bgf::ConsoleUI<char>(3) {}
+    SUSUI() : bgf::ConsoleUI<char>(3) {}
 
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
     std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };
-class Four_in_a_row_AIPlayer : public bgf::Player<char> {
+class SUSAIPlayer : public bgf::Player<char> {
 public:
-    Four_in_a_row_AIPlayer(std::string name, char symbol);
+    SUSAIPlayer(std::string name, char symbol);
     std::optional<bgf::Move<char>> choose_move() override;
+
 private:
-    bool wins_if_played(bgf::Board<char>& b, const bgf::Move<char>& m, const bgf::Player<char>& who) const;
+    int score_of(const bgf::Board<char>& b, char letter) const;
 };
